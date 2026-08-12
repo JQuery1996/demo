@@ -1,0 +1,150 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Sign in">
+  <div class="card">
+    <h1>Sign in</h1>
+    <p class="subtitle">Welcome back. Enter your details to continue.</p>
+
+    <div class="form-error" id="form-error" hidden></div>
+
+    <form id="login-form" method="post" action="/login" novalidate>
+      <div class="field">
+        <label for="username">Username</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          autocomplete="username"
+          placeholder="yourname"
+          required
+        />
+        <p class="error" id="username-error" aria-live="polite"></p>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="password-wrap">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            required
+          />
+          <button type="button" class="toggle-password" id="toggle-password" aria-label="Show password">
+            Show
+          </button>
+        </div>
+        <p class="error" id="password-error" aria-live="polite"></p>
+      </div>
+
+      <div class="row">
+        <label class="remember">
+          <input type="checkbox" id="remember" name="remember" value="true" />
+          Remember me
+        </label>
+        <a href="/forgot-password">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="primary" id="submit">Sign in</button>
+    </form>
+
+    <p class="footer">
+      Don't have an account? <a href="/register">Register</a>
+    </p>
+  </div>
+</Layout>
+
+<script>
+  const form = document.getElementById('login-form') as HTMLFormElement;
+  const username = document.getElementById('username') as HTMLInputElement;
+  const password = document.getElementById('password') as HTMLInputElement;
+  const remember = document.getElementById('remember') as HTMLInputElement;
+  const usernameError = document.getElementById('username-error') as HTMLElement;
+  const passwordError = document.getElementById('password-error') as HTMLElement;
+  const formError = document.getElementById('form-error') as HTMLElement;
+  const submit = document.getElementById('submit') as HTMLButtonElement;
+  const toggle = document.getElementById('toggle-password') as HTMLButtonElement;
+
+  const REMEMBERED_KEY = 'demo:remembered-username';
+
+  // Restore a remembered username (never the password).
+  const saved = localStorage.getItem(REMEMBERED_KEY);
+  if (saved) {
+    username.value = saved;
+    remember.checked = true;
+    password.focus();
+  }
+
+  toggle.addEventListener('click', () => {
+    const hidden = password.type === 'password';
+    password.type = hidden ? 'text' : 'password';
+    toggle.textContent = hidden ? 'Hide' : 'Show';
+    toggle.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+  });
+
+  function setError(input: HTMLInputElement, target: HTMLElement, message: string) {
+    target.textContent = message;
+    input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    return !message;
+  }
+
+  function validate() {
+    const okUser = setError(
+      username,
+      usernameError,
+      username.value.trim() ? '' : 'Username is required.'
+    );
+    const okPass = setError(
+      password,
+      passwordError,
+      password.value ? '' : 'Password is required.'
+    );
+    return okUser && okPass;
+  }
+
+  username.addEventListener('input', () => setError(username, usernameError, ''));
+  password.addEventListener('input', () => setError(password, passwordError, ''));
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    formError.hidden = true;
+
+    if (!validate()) return;
+
+    if (remember.checked) {
+      localStorage.setItem(REMEMBERED_KEY, username.value.trim());
+    } else {
+      localStorage.removeItem(REMEMBERED_KEY);
+    }
+
+    submit.disabled = true;
+    submit.textContent = 'Signing in…';
+
+    try {
+      // Wire this up to your real auth endpoint.
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: username.value.trim(),
+          password: password.value,
+          remember: remember.checked,
+        }),
+      });
+
+      if (!response.ok) throw new Error('Invalid username or password.');
+
+      window.location.href = '/';
+    } catch (error) {
+      formError.textContent =
+        error instanceof Error ? error.message : 'Something went wrong. Try again.';
+      formError.hidden = false;
+      submit.disabled = false;
+      submit.textContent = 'Sign in';
+    }
+  });
+</script>
