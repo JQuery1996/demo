@@ -1,40 +1,91 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import ConsolePanel from '../components/ConsolePanel.astro';
 ---
 
-<Layout title="Create account">
-  <div class="card">
-    <h1>Create account</h1>
-    <p class="subtitle">It only takes a minute.</p>
+<Layout
+  title="Create account — ScriptsOn"
+  description="Create a ScriptsOn account and put your first script on a schedule."
+>
+  <ConsolePanel
+    thesis="Your first run is minutes away."
+    sub="Create a workspace, paste in a script, and give it a schedule. Everything after that runs without you."
+  />
 
-    <form method="post" action="/register">
-      <div class="field">
-        <label for="username">Username</label>
-        <input type="text" id="username" name="username" autocomplete="username" required />
-      </div>
+  <section class="panel">
+    <div class="panel-inner">
+      <p class="eyebrow">New workspace</p>
+      <h1>Create account</h1>
+      <p class="panel-sub">Three fields, then you're in.</p>
 
-      <div class="field">
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email" autocomplete="email" required />
-      </div>
+      <form id="form" method="post" action="/register">
+        <div class="field">
+          <label for="username">Username</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            aria-describedby="username-help"
+          />
+          <p class="field-help" id="username-help">
+            Names your workspace and appears on every run log.
+          </p>
+        </div>
 
-      <div class="field">
-        <label for="password">Password</label>
-        <input
-          type="password"
-          id="password"
-          name="password"
-          autocomplete="new-password"
-          minlength="8"
-          required
-        />
-      </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            autocomplete="email"
+            required
+            aria-describedby="email-help"
+          />
+          <p class="field-help" id="email-help">Where failed runs get reported.</p>
+        </div>
 
-      <button type="submit" class="primary">Create account</button>
-    </form>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              autocomplete="new-password"
+              minlength="8"
+              required
+              aria-describedby="password-help"
+            />
+            <button type="button" class="reveal" id="reveal" aria-pressed="false">
+              Show
+            </button>
+          </div>
+          <p class="field-help" id="password-help">At least 8 characters.</p>
+        </div>
 
-    <p class="footer">
-      Already have an account? <a href="/login">Sign in</a>
-    </p>
-  </div>
+        <button type="submit" class="submit">Create account</button>
+      </form>
+
+      <p class="switch">
+        Already have an account? <a href="/login">Sign in</a>
+      </p>
+    </div>
+  </section>
 </Layout>
+
+<script>
+  const password = document.getElementById('password') as HTMLInputElement;
+  const reveal = document.getElementById('reveal') as HTMLButtonElement;
+
+  reveal.addEventListener('click', () => {
+    const wasHidden = password.type === 'password';
+    password.type = wasHidden ? 'text' : 'password';
+    reveal.textContent = wasHidden ? 'Hide' : 'Show';
+    reveal.setAttribute('aria-pressed', String(wasHidden));
+  });
+</script>

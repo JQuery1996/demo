@@ -1,0 +1,116 @@
+---
+/**
+ * The console side of the auth shell.
+ *
+ * Its signature is the schedule ticker: a run of jobs that advances one row
+ * at a time, so the page shows what the product does rather than describing
+ * it. The rows are illustrative, so they are hidden from assistive tech —
+ * the headline carries the same meaning in text.
+ */
+
+interface Props {
+  thesis: string;
+  sub: string;
+}
+
+const { thesis, sub } = Astro.props;
+
+const jobs = [
+  { at: '02:00', cron: '0 2 * * *', name: 'nightly-sync' },
+  { at: '02:14', cron: '*/15 * * * *', name: 'ledger-reconcile' },
+  { at: '02:30', cron: '30 2 * * *', name: 'invoice-batch' },
+  { at: '02:45', cron: '45 2 * * 1', name: 's3-prune' },
+  { at: '03:00', cron: '0 3 * * *', name: 'index-rebuild' },
+  { at: '03:20', cron: '20 3 * * *', name: 'digest-mailer' },
+];
+---
+
+<section class="console">
+  <a class="wordmark" href="/login" aria-label="ScriptsOn home">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path
+        d="M2 4.5 6.5 9 2 13.5M9.5 13.5H16"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="square"
+      />
+    </svg>
+    ScriptsOn
+  </a>
+
+  <div>
+    <h2 class="console-thesis">{thesis}</h2>
+    <p class="console-sub">{sub}</p>
+  </div>
+
+  <div class="ticker">
+    <div class="ticker-head">
+      <span>Schedule</span>
+      <span>us-east-1</span>
+    </div>
+    <ul class="ticker-list" id="ticker" aria-hidden="true">
+      {
+        jobs.map((job, index) => (
+          <li class="ticker-row" data-state={index === 0 ? 'running' : 'queued'}>
+            <span class="lamp" />
+            <span class="at">{job.at}</span>
+            <span class="job">
+              {job.name} <span style="opacity:.55">{job.cron}</span>
+            </span>
+            <span class="state">{index === 0 ? 'run' : 'queued'}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  const list = document.getElementById('ticker');
+  const rows = Array.from(list?.children ?? []) as HTMLElement[];
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function paint(cursor: number) {
+    rows.forEach((row, index) => {
+      const state = index < cursor ? 'done' : index === cursor ? 'running' : 'queued';
+      row.dataset.state = state;
+      const label = row.querySelector('.state');
+      if (label) {
+        label.textContent = state === 'running' ? 'run' : state === 'done' ? 'ok' : 'queued';
+      }
+    });
+  }
+
+  // One slow pass down the schedule, then back to the top. Held still for
+  // anyone who asked for reduced motion.
+  let cursor = 0;
+  let timer: number | undefined;
+
+  function start() {
+    if (timer || still.matches || rows.length === 0) return;
+    timer = window.setInterval(() => {
+      cursor = (cursor + 1) % (rows.length + 1);
+      paint(cursor);
+    }, 2600);
+  }
+
+  function stop() {
+    if (timer) window.clearInterval(timer);
+    timer = undefined;
+  }
+
+  still.addEventListener('change', () => {
+    stop();
+    cursor = 0;
+    paint(0);
+    start();
+  });
+
+  // Don't tick against a hidden tab.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else start();
+  });
+
+  start();
+</script>
