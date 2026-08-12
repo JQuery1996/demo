@@ -1,65 +1,79 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import ConsolePanel from '../components/ConsolePanel.astro';
 ---
 
-<Layout title="Sign in">
-  <div class="card">
-    <h1>Sign in</h1>
-    <p class="subtitle">Welcome back. Enter your details to continue.</p>
+<Layout
+  title="Sign in — ScriptsOn"
+  description="Sign in to your ScriptsOn workspace to run, schedule, and watch your automation."
+>
+  <ConsolePanel
+    thesis="Every job, on time."
+    sub="Write a script once, put it on a schedule, and see every run — the successes and the ones that need you."
+  />
 
-    <div class="form-error" id="form-error" hidden></div>
+  <section class="panel">
+    <div class="panel-inner">
+      <p class="eyebrow">Workspace access</p>
+      <h1>Sign in</h1>
+      <p class="panel-sub">Pick up where your schedule left off.</p>
 
-    <form id="login-form" method="post" action="/login" novalidate>
-      <div class="field">
-        <label for="username">Username</label>
-        <input
-          type="text"
-          id="username"
-          name="username"
-          autocomplete="username"
-          placeholder="yourname"
-          required
-        />
-        <p class="error" id="username-error" aria-live="polite"></p>
-      </div>
+      <div class="alert" id="form-error" role="alert" hidden></div>
 
-      <div class="field">
-        <label for="password">Password</label>
-        <div class="password-wrap">
+      <form id="form" method="post" action="/login" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
           <input
-            type="password"
-            id="password"
-            name="password"
-            autocomplete="current-password"
-            placeholder="••••••••"
+            type="text"
+            id="username"
+            name="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
             required
+            aria-describedby="username-error"
           />
-          <button type="button" class="toggle-password" id="toggle-password" aria-label="Show password">
-            Show
-          </button>
+          <p class="field-error" id="username-error" aria-live="polite"></p>
         </div>
-        <p class="error" id="password-error" aria-live="polite"></p>
-      </div>
 
-      <div class="row">
-        <label class="remember">
-          <input type="checkbox" id="remember" name="remember" value="true" />
-          Remember me
-        </label>
-        <a href="/forgot-password">Forgot password?</a>
-      </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              autocomplete="current-password"
+              required
+              aria-describedby="password-error"
+            />
+            <button type="button" class="reveal" id="reveal" aria-pressed="false">
+              Show
+            </button>
+          </div>
+          <p class="field-error" id="password-error" aria-live="polite"></p>
+        </div>
 
-      <button type="submit" class="primary" id="submit">Sign in</button>
-    </form>
+        <div class="options">
+          <label class="check">
+            <input type="checkbox" id="remember" name="remember" value="true" />
+            Remember me
+          </label>
+          <a href="/forgot-password">Forgot password?</a>
+        </div>
 
-    <p class="footer">
-      Don't have an account? <a href="/register">Register</a>
-    </p>
-  </div>
+        <button type="submit" class="submit" id="submit">Sign in</button>
+      </form>
+
+      <p class="switch">
+        No account yet? <a href="/register">Register</a>
+      </p>
+    </div>
+  </section>
 </Layout>
 
 <script>
-  const form = document.getElementById('login-form') as HTMLFormElement;
+  const form = document.getElementById('form') as HTMLFormElement;
   const username = document.getElementById('username') as HTMLInputElement;
   const password = document.getElementById('password') as HTMLInputElement;
   const remember = document.getElementById('remember') as HTMLInputElement;
@@ -67,45 +81,44 @@ import Layout from '../layouts/Layout.astro';
   const passwordError = document.getElementById('password-error') as HTMLElement;
   const formError = document.getElementById('form-error') as HTMLElement;
   const submit = document.getElementById('submit') as HTMLButtonElement;
-  const toggle = document.getElementById('toggle-password') as HTMLButtonElement;
+  const reveal = document.getElementById('reveal') as HTMLButtonElement;
 
   const REMEMBERED_KEY = 'demo:remembered-username';
 
-  // Restore a remembered username (never the password).
+  // Restore a remembered username — never the password.
   const saved = localStorage.getItem(REMEMBERED_KEY);
   if (saved) {
     username.value = saved;
     remember.checked = true;
     password.focus();
+  } else {
+    username.focus();
   }
 
-  toggle.addEventListener('click', () => {
-    const hidden = password.type === 'password';
-    password.type = hidden ? 'text' : 'password';
-    toggle.textContent = hidden ? 'Hide' : 'Show';
-    toggle.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+  reveal.addEventListener('click', () => {
+    const wasHidden = password.type === 'password';
+    password.type = wasHidden ? 'text' : 'password';
+    reveal.textContent = wasHidden ? 'Hide' : 'Show';
+    reveal.setAttribute('aria-pressed', String(wasHidden));
   });
 
-  function setError(input: HTMLInputElement, target: HTMLElement, message: string) {
-    target.textContent = message;
+  function setError(input: HTMLInputElement, slot: HTMLElement, message: string) {
+    slot.textContent = message;
     input.setAttribute('aria-invalid', message ? 'true' : 'false');
     return !message;
   }
 
-  function validate() {
-    const okUser = setError(
-      username,
-      usernameError,
-      username.value.trim() ? '' : 'Username is required.'
-    );
-    const okPass = setError(
-      password,
-      passwordError,
-      password.value ? '' : 'Password is required.'
-    );
-    return okUser && okPass;
+  function check(input: HTMLInputElement, slot: HTMLElement, message: string) {
+    return setError(input, slot, input.value.trim() ? '' : message);
   }
 
+  // Validate on blur, clear as the field is corrected.
+  username.addEventListener('blur', () =>
+    check(username, usernameError, 'Enter your username.')
+  );
+  password.addEventListener('blur', () =>
+    check(password, passwordError, 'Enter your password.')
+  );
   username.addEventListener('input', () => setError(username, usernameError, ''));
   password.addEventListener('input', () => setError(password, passwordError, ''));
 
@@ -113,7 +126,12 @@ import Layout from '../layouts/Layout.astro';
     event.preventDefault();
     formError.hidden = true;
 
-    if (!validate()) return;
+    const okUser = check(username, usernameError, 'Enter your username.');
+    const okPass = check(password, passwordError, 'Enter your password.');
+    if (!okUser || !okPass) {
+      (okUser ? password : username).focus();
+      return;
+    }
 
     if (remember.checked) {
       localStorage.setItem(REMEMBERED_KEY, username.value.trim());
@@ -125,7 +143,7 @@ import Layout from '../layouts/Layout.astro';
     submit.textContent = 'Signing in…';
 
     try {
-      // Wire this up to your real auth endpoint.
+      // Point this at your real auth endpoint.
       const response = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -136,12 +154,16 @@ import Layout from '../layouts/Layout.astro';
         }),
       });
 
-      if (!response.ok) throw new Error('Invalid username or password.');
+      if (!response.ok) {
+        throw new Error('That username and password don’t match. Check both and try again.');
+      }
 
       window.location.href = '/';
     } catch (error) {
       formError.textContent =
-        error instanceof Error ? error.message : 'Something went wrong. Try again.';
+        error instanceof Error
+          ? error.message
+          : 'The workspace didn’t respond. Try again in a moment.';
       formError.hidden = false;
       submit.disabled = false;
       submit.textContent = 'Sign in';
